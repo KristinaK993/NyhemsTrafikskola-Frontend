@@ -18,6 +18,7 @@ import {
   type AdminCourseSession,
   type ManualBookingInput,
 } from '../api/adminCourseSessionsApi'
+import { AdminSectionNav } from '../components/AdminSectionNav'
 
 type Course = 'car' | 'mc'
 type SessionTab = 'upcoming' | 'past' | 'cancelled' | 'archived'
@@ -287,6 +288,7 @@ export function AdminPage() {
       <p>Hantera kurstillfällen för Riskettan Bil och MC.</p>
       <button className="admin-refresh" type="button" onClick={() => void loadSessions(true)} disabled={refreshing || loading}>{refreshing ? 'Hämtar…' : 'Uppdatera lista'}</button>
     </header>
+    <AdminSectionNav />
     {!isApiConfigured && <p className="admin-notice" role="alert">API-adressen är inte konfigurerad. Kontrollera VITE_DOTNET_API_BASE_URL.</p>}
     {error && <div className="admin-error admin-global-error" role="alert"><p>{error}</p><button type="button" onClick={() => void loadSessions(true)}>Försök igen</button></div>}
     {actionError && <p className="admin-error" role="alert">{actionError}</p>}

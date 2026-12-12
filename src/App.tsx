@@ -21,6 +21,7 @@ import { RegisterPage } from './pages/RegisterPage'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { useAuth } from './auth/AuthContext'
 import { AdminPage } from './pages/AdminPage'
+import { AdminInquiriesPage } from './pages/AdminInquiriesPage'
 import { StudentPage } from './pages/StudentPage'
 
 function NotFoundPage() {
@@ -77,6 +78,7 @@ function App() {
         </Route>
         <Route element={<ProtectedRoute allowedRoles={['admin', 'instructor']} />}>
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/forfragningar" element={<AdminInquiriesPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

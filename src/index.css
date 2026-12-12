@@ -283,6 +283,45 @@ a { color: inherit; text-decoration: none; }
 .admin-booking-status button:disabled { opacity: .55; cursor: wait; }
 .admin-late-cancellation { display: inline-block; margin-top: 6px; padding: 6px 9px; background: #fff4df; color: #78500a; font-size: 13px; line-height: 1.5; }
 
+/* Staff portal: switch between course sessions and inquiries */
+.admin-section-nav { display: flex; gap: 0; margin: 0 0 24px; border-bottom: 1px solid #e8e7e4; }
+.admin-section-nav a { padding: 12px 18px; border-bottom: 3px solid transparent; margin-bottom: -1px; color: var(--muted); font: 600 14px 'DM Sans', sans-serif; text-decoration: none; }
+.admin-section-nav a:hover { color: var(--ink); }
+.admin-section-nav a.active { border-bottom-color: var(--red); color: var(--ink); }
+
+/* Inquiries: new vs handled, then car and MC side by side */
+.admin-inquiry-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin: 0 0 20px; border: 1px solid #333; }
+.admin-inquiry-tabs button { min-height: 52px; padding: 0 18px; border: 0; background: #fff; color: var(--ink); font: 700 14px 'DM Sans', sans-serif; letter-spacing: .02em; cursor: pointer; }
+.admin-inquiry-tabs button + button { border-left: 1px solid #333; }
+.admin-inquiry-tabs button[aria-pressed="true"] { background: #333; color: #fff; }
+.admin-inquiry-tabs span { display: inline-block; min-width: 26px; margin-left: 8px; padding: 2px 8px; background: var(--red); color: #fff; font-size: 12px; }
+.admin-inquiry-group { margin-top: 22px; }
+.admin-inquiry-group > h3 { margin: 0 0 4px; font: 700 16px 'Manrope', sans-serif; }
+.admin-inquiry-group > h3 span { color: var(--muted); font-weight: 500; }
+.admin-inquiry-group .admin-state { margin-top: 8px; }
+.admin-inquiry-list { margin: 0; padding: 0; list-style: none; }
+.admin-inquiry { margin-top: 12px; padding: 16px; border: 1px solid #e8e7e4; background: #fcfcfb; }
+.admin-inquiry-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.admin-inquiry-top h4 { margin: 0; font: 600 16px 'Manrope', sans-serif; overflow-wrap: anywhere; }
+.admin-inquiry-top time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.admin-inquiry .admin-status { margin-top: 8px; }
+.admin-inquiry-status-contacted { background: #fff4df; color: #78500a; }
+.admin-inquiry-status-closed { background: #eeedeb; color: #4b4b4b; }
+.admin-inquiry-contact { margin: 8px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.admin-inquiry-contact a { color: var(--ink); font-weight: 600; }
+.admin-inquiry-details { margin: 10px 0 0; display: grid; gap: 6px; }
+.admin-inquiry-details div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; font-size: 13px; }
+.admin-inquiry-details dt { color: var(--muted); }
+.admin-inquiry-details dd { margin: 0; color: #333; white-space: pre-line; overflow-wrap: anywhere; }
+.admin-inquiry-handled { margin: 10px 0 0; color: #4b4b4b; font-size: 12px; font-style: italic; }
+
+@media (max-width: 640px) {
+  .admin-section-nav a { padding: 10px 12px; font-size: 13px; }
+  .admin-inquiry-tabs button { min-height: 48px; padding: 0 8px; font-size: 13px; }
+  .admin-inquiry-top { flex-direction: column; gap: 4px; }
+  .admin-inquiry-details div { grid-template-columns: 1fr; gap: 2px; }
+}
+
 @media (max-width: 1100px) {
   .mc-package-grid.package-grid-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .site-header { min-height: 0; padding-top: 14px; padding-bottom: 12px; flex-wrap: wrap; row-gap: 8px; }

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '../components/Button'
 import { useAuth } from '../auth/AuthContext'
 import { ApiRequestError } from '../api/client'
+import { isValidSwedishPhoneNumber, swedishPhoneErrorMessage } from '../validation/swedishPhone'
 
 type RegisterField = 'firstName' | 'lastName' | 'phoneNumber' | 'email' | 'password' | 'confirmPassword'
 type RegisterValues = Record<RegisterField, string>
@@ -22,29 +23,6 @@ const emptyValues: RegisterValues = { firstName: '', lastName: '', phoneNumber: 
 // Mirrors the backend rules so most mistakes are caught before submitting; the API still validates everything.
 const passwordRule = 'Minst 8 tecken med stor bokstav, liten bokstav och en siffra.'
 
-// Same rule as SwedishPhoneNumber in the backend: Swedish numbers, written with 0 or +46/0046, at most 10 digits nationally.
-function isValidSwedishPhoneNumber(value: string) {
-  const trimmed = value.trim()
-  if (!trimmed || trimmed.length > 50) return false
-
-  const hasPlusPrefix = trimmed.startsWith('+')
-  const body = hasPlusPrefix ? trimmed.slice(1) : trimmed
-  if (!/^[0-9 ()-]+$/.test(body)) return false
-
-  const digits = body.replace(/\D/g, '')
-  let national = digits
-  if (hasPlusPrefix || digits.startsWith('0046')) {
-    const countryPrefix = hasPlusPrefix ? '46' : '0046'
-    if (!digits.startsWith(countryPrefix)) return false
-    let subscriber = digits.slice(countryPrefix.length)
-    if (subscriber.startsWith('0')) subscriber = subscriber.slice(1)
-    if (!subscriber) return false
-    national = `0${subscriber}`
-  }
-
-  return national.length >= 7 && national.length <= 10 && national[0] === '0' && national[1] !== '0'
-}
-
 function validateField(field: RegisterField, values: RegisterValues): string | undefined {
   const value = values[field]
   switch (field) {
@@ -58,7 +36,7 @@ function validateField(field: RegisterField, values: RegisterValues): string | u
       return undefined
     case 'phoneNumber':
       if (!value.trim()) return 'Fyll i ditt telefonnummer.'
-      if (!isValidSwedishPhoneNumber(value)) return 'Ange ett giltigt svenskt telefonnummer med högst 10 siffror, till exempel 070-123 45 67.'
+      if (!isValidSwedishPhoneNumber(value)) return swedishPhoneErrorMessage
       return undefined
     case 'email':
       if (!value.trim()) return 'Fyll i din e-postadress.'

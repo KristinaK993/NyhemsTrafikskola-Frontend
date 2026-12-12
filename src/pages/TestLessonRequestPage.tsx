@@ -1,8 +1,10 @@
 import { useState, type FocusEvent, type FormEvent } from 'react'
 import { Button } from '../components/Button'
 import { createTestLessonRequest } from '../api/bookingApi'
-import { BookingApiUnavailableError, isBookingApiConfigured } from '../api/client'
+import { isBookingApiConfigured } from '../api/client'
 import type { TestLessonRequest } from '../api/types'
+import { InquiryHoneypot, readHoneypot } from '../components/InquiryHoneypot'
+import { describeInquiryError, getContactFieldError } from '../validation/inquiryForm'
 
 type FieldErrors = Partial<Record<keyof TestLessonRequest, string>>
 
@@ -15,29 +17,14 @@ const emptyRequest: TestLessonRequest = {
   message: '',
 }
 
+const requiredFields = ['fullName', 'phone', 'email'] as const
+
 function validateRequest(request: TestLessonRequest): FieldErrors {
   const errors: FieldErrors = {}
-  const nameParts = request.fullName.trim().split(/\s+/)
-
-  if (!request.fullName.trim()) {
-    errors.fullName = 'Fyll i för- och efternamn.'
-  } else if (nameParts.length < 2) {
-    errors.fullName = 'Ange både förnamn och efternamn.'
+  for (const field of requiredFields) {
+    const error = getContactFieldError(field, request[field])
+    if (error) errors[field] = error
   }
-
-  const phoneDigits = request.phone.replace(/\D/g, '')
-  if (!request.phone.trim()) {
-    errors.phone = 'Fyll i ditt telefonnummer.'
-  } else if (phoneDigits.length < 7) {
-    errors.phone = 'Ange ett giltigt telefonnummer.'
-  }
-
-  if (!request.email.trim()) {
-    errors.email = 'Fyll i din e-postadress.'
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(request.email.trim())) {
-    errors.email = 'Ange en giltig e-postadress.'
-  }
-
   return errors
 }
 
@@ -45,11 +32,13 @@ export function TestLessonRequestPage() {
   const [request, setRequest] = useState(emptyRequest)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'unavailable' | 'error'>('idle')
+  const [apiMessage, setApiMessage] = useState<string | null>(null)
 
   function updateField(field: keyof TestLessonRequest, value: string) {
     setRequest((current) => ({ ...current, [field]: value }))
     setErrors((current) => ({ ...current, [field]: undefined }))
     setStatus('idle')
+    setApiMessage(null)
   }
 
   function validateOnBlur(event: FocusEvent<HTMLInputElement | HTMLSelectElement>) {
@@ -61,9 +50,11 @@ export function TestLessonRequestPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const website = readHoneypot(event)
     const nextErrors = validateRequest(request)
     setErrors(nextErrors)
     setStatus('idle')
+    setApiMessage(null)
 
     const firstInvalidField = Object.keys(nextErrors)[0]
     if (firstInvalidField) {
@@ -80,11 +71,21 @@ export function TestLessonRequestPage() {
         email: request.email.trim(),
         preferredTimes: request.preferredTimes.trim(),
         message: request.message.trim(),
-      })
+      }, website)
       setStatus('success')
       setRequest(emptyRequest)
     } catch (error) {
-      setStatus(error instanceof BookingApiUnavailableError ? 'unavailable' : 'error')
+      const submitError = describeInquiryError(error, requiredFields)
+      if (submitError.kind === 'field') {
+        setErrors({ [submitError.field]: submitError.message })
+        setStatus('idle')
+        document.getElementById(submitError.field)?.focus()
+      } else if (submitError.kind === 'message') {
+        setApiMessage(submitError.message)
+        setStatus('error')
+      } else {
+        setStatus(submitError.kind)
+      }
     }
   }
 
@@ -139,10 +140,11 @@ export function TestLessonRequestPage() {
             <textarea id="message" name="message" rows={4} value={request.message} onChange={(event) => updateField('message', event.target.value)} />
           </div>
         </div>
+        <InquiryHoneypot />
 
         {status === 'unavailable' && <p className="request-status request-status-error" role="alert">Formuläret är inte anslutet till någon mottagare ännu. Din förfrågan har inte skickats.</p>}
         {!isBookingApiConfigured && <p className="riskettan-registration-status" role="status">Förfrågningsformuläret öppnar när bokningssystemet är tillgängligt. Dina uppgifter skickas inte nu.</p>}
-        {status === 'error' && <p className="request-status request-status-error" role="alert">Det gick inte att skicka förfrågan. Försök igen senare eller kontakta trafikskolan på annat sätt.</p>}
+        {status === 'error' && <p className="request-status request-status-error" role="alert">{apiMessage ?? 'Det gick inte att skicka förfrågan. Försök igen senare eller kontakta trafikskolan på annat sätt.'}</p>}
         {status === 'success' && <p className="request-status request-status-success" role="status">Din förfrågan har skickats. Vi kontaktar dig för att hitta en ledig tid.</p>}
 
         <Button className="request-submit" type="submit" disabled={!isBookingApiConfigured || status === 'sending'}>

@@ -1,9 +1,11 @@
 import { useState, type FocusEvent, type FormEvent } from 'react'
 import { createRisktvaanMcInquiry } from '../api/bookingApi'
-import { BookingApiUnavailableError, isBookingApiConfigured } from '../api/client'
+import { isBookingApiConfigured } from '../api/client'
 import type { RisktvaanMcInquiry } from '../api/types'
 import { mcRisktvaanPrice } from '../data/prices'
+import { describeInquiryError, getContactFieldError } from '../validation/inquiryForm'
 import { Button } from './Button'
+import { InquiryHoneypot, readHoneypot } from './InquiryHoneypot'
 
 type InquiryErrors = Partial<Record<keyof RisktvaanMcInquiry, string>>
 type InquiryStatus = 'idle' | 'sending' | 'received' | 'unavailable' | 'error'
@@ -21,18 +23,7 @@ const initialInquiry: RisktvaanMcInquiry = {
 const requiredFields: (keyof RisktvaanMcInquiry)[] = ['fullName', 'phone', 'email']
 
 function getFieldError(field: keyof RisktvaanMcInquiry, value: string) {
-  if (field === 'fullName') {
-    if (!value.trim()) return 'Fyll i för- och efternamn.'
-    if (value.trim().split(/\s+/).length < 2) return 'Ange både förnamn och efternamn.'
-  }
-  if (field === 'phone') {
-    if (!value.trim()) return 'Fyll i ditt telefonnummer.'
-    if (value.replace(/\D/g, '').length < 7) return 'Ange ett giltigt telefonnummer.'
-  }
-  if (field === 'email') {
-    if (!value.trim()) return 'Fyll i din e-postadress.'
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return 'Ange en giltig e-postadress.'
-  }
+  if (field === 'fullName' || field === 'phone' || field === 'email') return getContactFieldError(field, value)
   return undefined
 }
 
@@ -40,11 +31,13 @@ export function RisktvaanMcInquiryForm() {
   const [inquiry, setInquiry] = useState(initialInquiry)
   const [errors, setErrors] = useState<InquiryErrors>({})
   const [status, setStatus] = useState<InquiryStatus>('idle')
+  const [apiMessage, setApiMessage] = useState<string | null>(null)
 
   function updateField(field: keyof RisktvaanMcInquiry, value: string) {
     setInquiry((current) => ({ ...current, [field]: value }))
     if (errors[field] !== undefined) setErrors((current) => ({ ...current, [field]: getFieldError(field, value) }))
     setStatus('idle')
+    setApiMessage(null)
   }
 
   function validateOnBlur(event: FocusEvent<HTMLInputElement>) {
@@ -55,6 +48,8 @@ export function RisktvaanMcInquiryForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const website = readHoneypot(event)
+    setApiMessage(null)
     const nextErrors: InquiryErrors = {}
     for (const field of requiredFields) nextErrors[field] = getFieldError(field, inquiry[field])
     setErrors(nextErrors)
@@ -78,10 +73,21 @@ export function RisktvaanMcInquiryForm() {
         experience: inquiry.experience.trim(),
         preferredTimes: inquiry.preferredTimes.trim(),
         message: inquiry.message.trim(),
-      })
+      }, website)
       setStatus('received')
+      setInquiry(initialInquiry)
     } catch (error) {
-      setStatus(error instanceof BookingApiUnavailableError ? 'unavailable' : 'error')
+      const submitError = describeInquiryError(error, requiredFields)
+      if (submitError.kind === 'field') {
+        setErrors({ [submitError.field]: submitError.message })
+        setStatus('idle')
+        document.getElementById(`mc-risktvaan-${submitError.field}`)?.focus()
+      } else if (submitError.kind === 'message') {
+        setApiMessage(submitError.message)
+        setStatus('error')
+      } else {
+        setStatus(submitError.kind)
+      }
     }
   }
 
@@ -144,10 +150,11 @@ export function RisktvaanMcInquiryForm() {
             <textarea id="mc-risktvaan-message" name="message" rows={4} value={inquiry.message} onChange={(event) => updateField('message', event.target.value)} />
           </div>
         </div>
+        <InquiryHoneypot />
 
-        {status === 'received' && <p className="request-status" role="status">Förfrågan mottagen. Din plats är inte bokad förrän du har fått en bekräftelse.</p>}
+        {status === 'received' && <p className="request-status request-status-success" role="status">Tack! Din förfrågan har skickats. Vi kontaktar dig för att planera utbildningen. Din plats är bokad först när du fått en bekräftelse från oss.</p>}
         {status === 'unavailable' && <p className="request-status request-status-error" role="alert">Bokningssystemet är inte tillgängligt ännu. Dina uppgifter har inte skickats.</p>}
-        {status === 'error' && <p className="request-status request-status-error" role="alert">Förfrågan kunde inte skickas. Dina uppgifter har inte bekräftats mottagna.</p>}
+        {status === 'error' && <p className="request-status request-status-error" role="alert">{apiMessage ?? 'Förfrågan kunde inte skickas. Dina uppgifter har inte bekräftats mottagna.'}</p>}
         <Button className="request-submit" type="submit" disabled={!isBookingApiConfigured || status === 'sending'}>
           {status === 'sending' ? 'Skickar…' : 'Skicka förfrågan om Risktvåan MC'}
         </Button>
